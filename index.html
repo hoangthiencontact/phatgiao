@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Lý Bán Hàng Phúc Thiện</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ============================================================
+   QUẢN LÝ BÁN HÀNG PHÚC THIỆN — DESIGN TOKENS
+   ============================================================ */
+:root{
+  --primary:#2563eb;
+  --primary-dark:#1d4ed8;
+  --primary-light:#dbeafe;
+  --bg:#eef2f7;
+  --surface:#ffffff;
+  --surface-2:#f8fafc;
+  --border:#e2e8f0;
+  --text:#1e293b;
+  --text-muted:#64748b;
+  --success:#16a34a;
+  --success-light:#dcfce7;
+  --warning:#d97706;
+  --warning-light:#fef3c7;
+  --danger:#dc2626;
+  --danger-light:#fee2e2;
+  --radius:12px;
+  --radius-sm:8px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.06);
+  --shadow-md:0 4px 14px rgba(15,23,42,.08);
+  --shadow-lg:0 12px 32px rgba(15,23,42,.16);
+  --font-head:'Be Vietnam Pro',Inter,sans-serif;
+  --font-body:'Inter','Be Vietnam Pro',sans-serif;
+  /* category accent colors */
+  --cat-cafe:#92400e; --cat-cafe-bg:#fef3c7;
+  --cat-tra:#9d174d; --cat-tra-bg:#fce7f3;
+  --cat-nuocep:#c2410c; --cat-nuocep-bg:#ffedd5;
+  --cat-doan:#15803d; --cat-doan-bg:#dcfce7;
+  --cat-giaikhat:#1d4ed8; --cat-giaikhat-bg:#dbeafe;
+  --cat-taphoa:#475569; --cat-taphoa-bg:#f1f5f9;
+}
+[data-theme="dark"]{
+  --bg:#0f172a;
+  --surface:#1e293b;
+  --surface-2:#16223a;
+  --border:#334155;
+  --text:#f1f5f9;
+  --text-muted:#94a3b8;
+  --primary-light:#1e3a6d;
+  --success-light:#0f3122;
+  --warning-light:#3a2a0a;
+  --danger-light:#3a1414;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  transition:background .2s ease,color .2s ease;
+}
+h1,h2,h3,h4,.font-head{font-family:var(--font-head);}
+button,input,select,textarea{font-family:inherit;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+.hidden{display:none !important;}
+a{color:inherit;}
+
+/* ---------- LOGIN SCREEN ---------- */
+#loginScreen{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:
+    radial-gradient(circle at 15% 20%, #3b82f6 0, transparent 45%),
+    radial-gradient(circle at 85% 80%, #1d4ed8 0, transparent 50%),
+    linear-gradient(160deg,#0f2a63 0%,#1e3a8a 45%,#2563eb 100%);
+  padding:20px;
+}
+.login-card{
+  width:100%;
+  max-width:380px;
+  background:var(--surface);
+  border-radius:20px;
+  box-shadow:var(--shadow-lg);
+  padding:36px 32px 30px;
+}
+.login-logo{
+  width:60px;height:60px;border-radius:16px;
+  background:linear-gradient(135deg,var(--primary),#1e40af);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;color:#fff;margin:0 auto 16px;
+  box-shadow:0 8px 20px rgba(37,99,235,.35);
+}
+.login-title{font-family:var(--font-head);font-weight:800;font-size:22px;text-align:center;margin:0 0 2px;letter-spacing:.2px;}
+.login-sub{text-align:center;color:var(--text-muted);font-size:13.5px;margin:0 0 26px;}
+.login-hint{
+  margin-top:18px;background:var(--surface-2);border:1px dashed var(--border);
+  border-radius:var(--radius-sm);padding:10px 12px;font-size:12.5px;color:var(--text-muted);line-height:1.6;
+}
+.login-hint b{color:var(--text);}
+.login-error{
+  display:none;background:var(--danger-light);color:var(--danger);
+  border-radius:var(--radius-sm);padding:9px 12px;font-size:13px;margin-bottom:14px;font-weight:600;
+}
+
+/* ---------- FORM ELEMENTS ---------- */
+.form-group{margin-bottom:14px;}
+.form-row{display:flex;gap:12px;}
+.form-row .form-group{flex:1;min-width:0;}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;}
+input[type=text],input[type=password],input[type=number],input[type=date],input[type=tel],input[type=search],select,textarea{
+  width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  background:var(--surface);color:var(--text);font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light);}
+textarea{resize:vertical;min-height:70px;}
+.input-icon-wrap{position:relative;}
+.input-icon-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);}
+.input-icon-wrap input{padding-left:36px;}
+
+/* ---------- BUTTONS ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 18px;border-radius:var(--radius-sm);border:1.5px solid transparent;
+  font-size:14px;font-weight:600;cursor:pointer;transition:transform .08s ease,box-shadow .15s,background .15s,border-color .15s;
+  white-space:nowrap;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.28);}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-secondary{background:var(--surface);color:var(--text);border-color:var(--border);}
+.btn-secondary:hover{border-color:var(--primary);color:var(--primary);}
+.btn-success{background:var(--success);color:#fff;}
+.btn-success:hover{filter:brightness(1.08);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{filter:brightness(1.08);}
+.btn-ghost{background:transparent;color:var(--text-muted);border-color:transparent;}
+.btn-ghost:hover{background:var(--surface-2);color:var(--text);}
+.btn-block{width:100%;}
+.btn-lg{padding:14px 20px;font-size:15.5px;border-radius:var(--radius);}
+.btn-sm{padding:6px 11px;font-size:12.5px;border-radius:7px;}
+.btn-icon{width:36px;height:36px;padding:0;border-radius:9px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+
+/* ---------- APP SHELL ---------- */
+#appShell{display:flex;min-height:100vh;}
+.sidebar{
+  width:236px;flex:none;background:linear-gradient(180deg,#0f2a63,#1e3a8a);
+  color:#e6ecff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;
+  transition:width .2s ease;
+}
+.sidebar-brand{
+  display:flex;align-items:center;gap:10px;padding:20px 18px 16px;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+.sidebar-brand .logo-box{
+  width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;
+}
+.sidebar-brand .brand-text{font-family:var(--font-head);font-weight:800;font-size:14.5px;line-height:1.25;}
+.sidebar-brand .brand-text small{display:block;font-weight:400;font-size:10.5px;color:#a9bdf5;letter-spacing:.4px;}
+.sidebar-nav{padding:14px 10px;flex:1;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;
+  color:#c7d5f7;text-decoration:none;font-size:13.8px;font-weight:600;cursor:pointer;margin-bottom:3px;
+  transition:background .15s,color .15s;
+}
+.nav-item i{width:18px;text-align:center;font-size:15px;}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+.nav-item.active{background:#fff;color:var(--primary-dark);box-shadow:0 4px 12px rgba(0,0,0,.15);}
+.sidebar-foot{padding:14px 18px 18px;border-top:1px solid rgba(255,255,255,.12);font-size:11.5px;color:#93a8de;}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{
+  height:64px;flex:none;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:20;
+}
+.topbar-title{font-family:var(--font-head);font-weight:700;font-size:18px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.theme-toggle{
+  width:38px;height:38px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);
+  color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;
+}
+.theme-toggle:hover{color:var(--primary);border-color:var(--primary);}
+.user-chip{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:100px;background:var(--surface-2);border:1px solid var(--border);}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+.user-chip .u-name{font-size:12.5px;font-weight:700;line-height:1.1;}
+.user-chip .u-role{font-size:10.5px;color:var(--text-muted);}
+
+.content{padding:22px 26px 60px;max-width:1500px;width:100%;margin:0 auto;}
+.page{display:none;}
+.page.active{display:block;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;}
+.page-head h2{font-family:var(--font-head);font-size:21px;margin:0 0 2px;}
+.page-head p{margin:0;color:var(--text-muted);font-size:13px;}
+
+/* ---------- CARD ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);}
+.card-pad{padding:18px 20px;}
+
+/* ---------- STAT CARDS (Dashboard) ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px;}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;
+}
+.stat-card .stat-icon{
+  width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;
+}
+.stat-card .stat-value{font-family:var(--font-head);font-size:24px;font-weight:800;letter-spacing:-.3px;}
+.stat-card .stat-label{font-size:12.5px;color:var(--text-muted);font-weight:600;}
+.stat-card .stat-sub{font-size:11.5px;color:var(--success);font-weight:700;}
+
+.dash-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;}
+@media (max-width:1100px){.dash-grid{grid-template-columns:1fr;}}
+
+/* ---------- BADGES ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:100px;font-size:11.5px;font-weight:700;}
+.badge-success{background:var(--success-light);color:var(--success);}
+.badge-warning{background:var(--warning-light);color:var(--warning);}
+.badge-danger{background:var(--danger-light);color:var(--danger);}
+.badge-muted{background:var(--surface-2);color:var(--text-muted);}
+.badge-primary{background:var(--primary-light);color:var(--primary-dark);}
+
+/* ---------- TABLE ---------- */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);}
+table{width:100%;border-collapse:collapse;font-size:13.3px;min-width:640px;}
+thead th{
+  text-align:left;padding:12px 14px;background:var(--surface-2);color:var(--text-muted);
+  font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--surface-2);}
+tbody tr.row-danger{background:var(--danger-light);}
+.td-actions{display:flex;gap:6px;}
+.prod-thumb{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;}
+.cell-flex{display:flex;align-items:center;gap:10px;}
+.cell-title{font-weight:700;}
+.cell-sub{font-size:11.5px;color:var(--text-muted);}
+.empty-state{padding:50px 20px;text-align:center;color:var(--text-muted);}
+.empty-state i{font-size:34px;margin-bottom:10px;opacity:.5;}
+
+/* ---------- TOOLBAR (filters) ---------- */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+.toolbar .grow{flex:1;min-width:180px;}
+.toolbar select,.toolbar input{width:auto;}
+.chip-filter{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{padding:7px 13px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface);font-size:12.5px;font-weight:600;cursor:pointer;color:var(--text-muted);}
+.chip.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+
+/* ---------- MODAL ---------- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;
+  z-index:100;padding:20px;animation:fadeIn .15s ease;
+}
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;box-shadow:var(--shadow-lg);}
+.modal.modal-lg{max-width:800px;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border);}
+.modal-head h3{margin:0;font-family:var(--font-head);font-size:16.5px;}
+.modal-body{padding:20px 22px;overflow-y:auto;}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;}
+.modal-close{width:32px;height:32px;border-radius:8px;border:none;background:var(--surface-2);color:var(--text-muted);cursor:pointer;font-size:14px;}
+
+/* ---------- TOAST ---------- */
+#toastContainer{position:fixed;top:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:10px;}
+.toast{
+  min-width:260px;max-width:340px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--primary);
+  border-radius:10px;padding:12px 14px;box-shadow:var(--shadow-lg);display:flex;gap:10px;align-items:flex-start;
+  animation:slideIn .2s ease;font-size:13px;
+}
+.toast.t-success{border-left-color:var(--success);}
+.toast.t-error{border-left-color:var(--danger);}
+.toast.t-warning{border-left-color:var(--warning);}
+.toast i{margin-top:1px;}
+.toast .t-title{font-weight:700;margin-bottom:2px;}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px);}to{opacity:1;transform:translateX(0);}}
+
+/* ---------- POS PAGE ---------- */
+.pos-layout{display:grid;grid-template-columns:180px 1fr 360px;gap:16px;align-items:start;}
+@media (max-width:1200px){.pos-layout{grid-template-columns:150px 1fr 320px;}}
+@media (max-width:980px){.pos-layout{grid-template-columns:1fr;}}
+.pos-cats{display:flex;flex-direction:column;gap:6px;position:sticky;top:86px;}
+.cat-btn{
+  display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--border);
+  background:var(--surface);cursor:pointer;font-size:13px;font-weight:600;color:var(--text);text-align:left;
+}
+.cat-btn .dot{width:9px;height:9px;border-radius:50%;flex:none;}
+.cat-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark);}
+.pos-search{margin-bottom:14px;}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px;}
+.product-card{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;
+  transition:transform .1s ease,box-shadow .15s ease,border-color .15s;text-align:center;position:relative;
+}
+.product-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--primary);}
+.product-card.out-of-stock{opacity:.45;cursor:not-allowed;}
+.product-card.out-of-stock:hover{transform:none;box-shadow:none;border-color:var(--border);}
+.product-card .p-img{
+  width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:26px;margin:0 auto 10px;
+}
+.product-card .p-name{font-weight:700;font-size:13px;line-height:1.3;margin-bottom:5px;min-height:34px;}
+.product-card .p-price{color:var(--primary);font-weight:800;font-size:13.5px;}
+.product-card .p-stock{font-size:10.5px;color:var(--text-muted);margin-top:3px;}
+.product-card .p-badge-low{position:absolute;top:8px;right:8px;background:var(--warning);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:100px;}
+
+.cart-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);position:sticky;top:86px;display:flex;flex-direction:column;max-height:calc(100vh - 100px);}
+.cart-head{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.cart-head h3{margin:0;font-family:var(--font-head);font-size:15px;}
+.cart-items{flex:1;overflow-y:auto;padding:8px 14px;min-height:80px;max-height:280px;}
+.cart-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--border);}
+.cart-item:last-child{border-bottom:none;}
+.cart-item .ci-name{font-weight:700;font-size:12.8px;}
+.cart-item .ci-price{font-size:11px;color:var(--text-muted);}
+.qty-ctrl{display:flex;align-items:center;gap:6px;}
+.qty-ctrl button{width:22px;height:22px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;font-size:12px;line-height:1;}
+.qty-ctrl span{min-width:18px;text-align:center;font-size:12.5px;font-weight:700;}
+.ci-total{font-size:12.5px;font-weight:800;min-width:64px;text-align:right;}
+.ci-remove{color:var(--danger);cursor:pointer;font-size:13px;padding:2px 4px;}
+.cart-empty{text-align:center;color:var(--text-muted);padding:30px 10px;font-size:12.5px;}
+.cart-summary{padding:14px 18px;border-top:1px solid var(--border);}
+.sum-row{display:flex;justify-content:space-between;font-size:12.8px;margin-bottom:7px;color:var(--text-muted);}
+.sum-row b{color:var(--text);font-weight:700;}
+.sum-row.total{font-size:16.5px;font-weight:800;color:var(--text);border-top:1px solid var(--border);padding-top:10px;margin-top:4px;}
+.sum-row.total b{color:var(--primary);font-family:var(--font-head);}
+.pay-methods{display:flex;gap:7px;margin:10px 0;}
+.pay-methods .pm-btn{flex:1;padding:9px 6px;border-radius:9px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;font-size:11.5px;font-weight:700;text-align:center;color:var(--text-muted);}
+.pay-methods .pm-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark);}
+.pay-methods .pm-btn i{display:block;margin-bottom:3px;font-size:14px;}
+.cart-foot-actions{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--border);}
+
+/* ---------- SETTINGS ---------- */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:900px){.settings-grid{grid-template-columns:1fr;}}
+.emoji-pick{display:flex;flex-wrap:wrap;gap:6px;}
+.emoji-pick button{width:36px;height:36px;border-radius:9px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;font-size:17px;}
+.emoji-pick button.active{border-color:var(--primary);background:var(--primary-light);}
+.switch{position:relative;display:inline-block;width:44px;height:24px;flex:none;}
+.switch input{opacity:0;width:0;height:0;}
+.slider-round{position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:24px;transition:.2s;}
+.slider-round::before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.switch input:checked + .slider-round{background:var(--primary);}
+.switch input:checked + .slider-round::before{transform:translateX(20px);}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border);}
+.settings-row:last-child{border-bottom:none;}
+.settings-row .sr-label{font-weight:700;font-size:13.5px;}
+.settings-row .sr-sub{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+
+/* ---------- REPORTS ---------- */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+@media (max-width:1000px){.report-grid{grid-template-columns:1fr;}}
+.rank-list{list-style:none;margin:0;padding:0;}
+.rank-list li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.rank-list li:last-child{border-bottom:none;}
+.rank-num{width:22px;height:22px;border-radius:6px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--text-muted);flex:none;}
+.rank-num.top{background:var(--primary);color:#fff;}
+
+/* ---------- MISC ---------- */
+.summary-strip{display:flex;gap:14px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;margin-top:14px;}
+.summary-strip .ss-item{font-size:12.5px;}
+.summary-strip .ss-item b{display:block;font-size:14.5px;font-family:var(--font-head);}
+.text-muted{color:var(--text-muted);}
+.mt-16{margin-top:16px;}
+.flex-between{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+
+@media (max-width:900px){
+  .sidebar{position:fixed;left:-236px;z-index:90;box-shadow:var(--shadow-lg);}
+  .sidebar.open{left:0;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .content{padding:16px;}
+  .hamburger{display:flex !important;}
+}
+.hamburger{display:none;width:38px;height:38px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);align-items:center;justify-content:center;cursor:pointer;margin-right:10px;}
+@media (max-width:560px){.stat-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     LOGIN SCREEN
+     ============================================================ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo"><i class="fa-solid fa-shop"></i></div>
+    <h1 class="login-title">Phúc Thiện</h1>
+    <p class="login-sub">Phần mềm quản lý bán hàng</p>
+    <div class="login-error" id="loginError"><i class="fa-solid fa-circle-exclamation"></i> Sai tên đăng nhập hoặc mật khẩu</div>
+    <form id="loginForm">
+      <div class="form-group">
+        <label>Tên đăng nhập</label>
+        <div class="input-icon-wrap"><i class="fa-solid fa-user"></i><input type="text" id="loginUser" placeholder="admin" autocomplete="username" required></div>
+      </div>
+      <div class="form-group">
+        <label>Mật khẩu</label>
+        <div class="input-icon-wrap"><i class="fa-solid fa-lock"></i><input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" required></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</button>
+    </form>
+    <div class="login-hint">
+      <b>Tài khoản demo</b><br>
+      Quản trị: <b>admin</b> / <b>admin123</b><br>
+      Nhân viên: <b>nhanvien</b> / <b>123456</b>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP SHELL
+     ============================================================ -->
+<div id="appShell" class="hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-box"><i class="fa-solid fa-shop"></i></div>
+      <div class="brand-text">PHÚC THIỆN<small>QUẢN LÝ BÁN HÀNG</small></div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-foot">© 2026 Phúc Thiện · Bản demo v1.0</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;">
+        <button class="hamburger" id="hamburgerBtn"><i class="fa-solid fa-bars"></i></button>
+        <div class="topbar-title" id="topbarTitle">Tổng quan</div>
+      </div>
+      <div class="topbar-right">
+        <button class="theme-toggle" id="themeToggle" title="Chế độ tối/sáng"><i class="fa-solid fa-moon"></i></button>
+        <div class="user-chip">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div>
+            <div class="u-name" id="userName">—</div>
+            <div class="u-role" id="userRole">—</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i> Thoát</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page" id="page-dashboard">
+        <div class="page-head">
+          <div><h2>Tổng quan hoạt động</h2><p>Số liệu kinh doanh hôm nay</p></div>
+        </div>
+        <div class="stat-grid" id="dashStats"></div>
+        <div class="dash-grid">
+          <div class="card card-pad">
+            <div class="flex-between" style="margin-bottom:10px;">
+              <h3 style="margin:0;font-size:14.5px;">Doanh thu bán hàng</h3>
+              <div class="chip-filter">
+                <div class="chip active" data-range="7">7 ngày</div>
+                <div class="chip" data-range="30">30 ngày</div>
+                <div class="chip" data-range="12m">12 tháng</div>
+              </div>
+            </div>
+            <canvas id="revenueChart" height="130"></canvas>
+          </div>
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:14.5px;color:var(--warning);"><i class="fa-solid fa-triangle-exclamation"></i> Sắp hết hàng</h3>
+            <div id="lowStockList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PRODUCTS ============ -->
+      <section class="page" id="page-products">
+        <div class="page-head">
+          <div><h2>Quản lý hàng hoá</h2><p>Danh sách sản phẩm đang kinh doanh</p></div>
+          <button class="btn btn-primary" id="btnAddProduct"><i class="fa-solid fa-plus"></i> Thêm sản phẩm</button>
+        </div>
+        <div class="toolbar">
+          <div class="input-icon-wrap grow"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="prodSearch" placeholder="Tìm theo tên hoặc mã sản phẩm..."></div>
+          <select id="prodCatFilter"><option value="">Tất cả danh mục</option></select>
+          <select id="prodStatusFilter">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active">Đang bán</option>
+            <option value="inactive">Ngừng bán</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table id="productsTable"></table></div>
+      </section>
+
+      <!-- ============ INVENTORY ============ -->
+      <section class="page" id="page-inventory">
+        <div class="page-head">
+          <div><h2>Quản lý tồn kho</h2><p>Theo dõi số lượng hàng trong kho</p></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary" id="btnAdjustStock"><i class="fa-solid fa-sliders"></i> Điều chỉnh</button>
+            <button class="btn btn-primary" id="btnStockIn"><i class="fa-solid fa-truck-ramp-box"></i> Nhập kho</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="input-icon-wrap grow"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="invSearch" placeholder="Tìm sản phẩm trong kho..."></div>
+          <div class="chip active" id="invLowToggle"><i class="fa-solid fa-triangle-exclamation"></i>&nbsp; Chỉ hiện sắp hết hàng</div>
+        </div>
+        <div class="table-wrap"><table id="inventoryTable"></table></div>
+
+        <div class="page-head mt-16">
+          <div><h2 style="font-size:16.5px;">Lịch sử nhập / xuất kho</h2></div>
+        </div>
+        <div class="toolbar">
+          <div class="chip-filter" id="histTypeFilter">
+            <div class="chip active" data-type="">Tất cả</div>
+            <div class="chip" data-type="in">Nhập kho</div>
+            <div class="chip" data-type="out">Xuất bán</div>
+            <div class="chip" data-type="adjust">Điều chỉnh</div>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="historyTable"></table></div>
+      </section>
+
+      <!-- ============ POS ============ -->
+      <section class="page" id="page-pos">
+        <div class="pos-layout">
+          <div class="pos-cats" id="posCategories"></div>
+          <div>
+            <div class="input-icon-wrap pos-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="posSearch" placeholder="Tìm sản phẩm... (tên hoặc mã)"></div>
+            <div class="product-grid" id="posProductGrid"></div>
+          </div>
+          <div class="cart-panel">
+            <div class="cart-head">
+              <h3><i class="fa-solid fa-receipt"></i> Hoá đơn hiện tại</h3>
+              <span class="badge badge-primary" id="cartCount">0 món</span>
+            </div>
+            <div class="cart-items" id="cartItems"></div>
+            <div class="cart-summary">
+              <div class="sum-row"><span>Tạm tính</span><b id="sumSubtotal">0 ₫</b></div>
+              <div class="sum-row">
+                <span>Giảm giá</span>
+                <span style="display:flex;gap:6px;align-items:center;">
+                  <input type="number" id="discountInput" min="0" value="0" style="width:80px;padding:4px 8px;font-size:12px;">
+                  <select id="discountType" style="width:60px;padding:4px 4px;font-size:12px;">
+                    <option value="amount">₫</option>
+                    <option value="percent">%</option>
+                  </select>
+                </span>
+              </div>
+              <div class="sum-row"><span>VAT (<span id="vatRateLabel">0</span>%)</span><b id="sumVat">0 ₫</b></div>
+              <div class="sum-row total"><span>Tổng cộng</span><b id="sumTotal">0 ₫</b></div>
+              <div class="pay-methods">
+                <div class="pm-btn active" data-pm="cash"><i class="fa-solid fa-money-bill-wave"></i>Tiền mặt</div>
+                <div class="pm-btn" data-pm="transfer"><i class="fa-solid fa-building-columns"></i>Chuyển khoản</div>
+                <div class="pm-btn" data-pm="ewallet"><i class="fa-solid fa-wallet"></i>Ví điện tử</div>
+              </div>
+              <div class="form-group" id="cashGivenWrap" style="margin-bottom:8px;">
+                <label>Tiền khách đưa</label>
+                <input type="number" id="cashGiven" min="0" placeholder="0">
+              </div>
+              <div class="sum-row"><span>Tiền thối lại</span><b id="sumChange">0 ₫</b></div>
+            </div>
+            <div class="cart-foot-actions">
+              <button class="btn btn-secondary" id="btnCancelOrder" style="flex:1;"><i class="fa-solid fa-xmark"></i> Huỷ đơn</button>
+              <button class="btn btn-primary" id="btnCheckout" style="flex:2;"><i class="fa-solid fa-check"></i> Thanh toán</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ORDERS / SALES HISTORY ============ -->
+      <section class="page" id="page-orders">
+        <div class="page-head">
+          <div><h2>Hàng hoá bán ra</h2><p>Lịch sử các đơn hàng đã bán</p></div>
+        </div>
+        <div class="toolbar">
+          <div class="input-icon-wrap grow"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="orderSearch" placeholder="Tìm theo mã đơn hàng..."></div>
+          <input type="date" id="orderFrom">
+          <input type="date" id="orderTo">
+          <select id="orderPmFilter">
+            <option value="">Tất cả PT thanh toán</option>
+            <option value="cash">Tiền mặt</option>
+            <option value="transfer">Chuyển khoản</option>
+            <option value="ewallet">Ví điện tử</option>
+          </select>
+        </div>
+        <div class="table-wrap"><table id="ordersTable"></table></div>
+      </section>
+
+      <!-- ============ EXPORT DECLARATION ============ -->
+      <section class="page" id="page-export">
+        <div class="page-head">
+          <div><h2>Xuất kê khai hàng hoá bán ra</h2><p>Tổng hợp chi tiết hàng bán theo khoảng thời gian</p></div>
+        </div>
+        <div class="toolbar">
+          <div class="form-group" style="margin:0;"><label>Từ ngày</label><input type="date" id="exportFrom"></div>
+          <div class="form-group" style="margin:0;"><label>Đến ngày</label><input type="date" id="exportTo"></div>
+          <button class="btn btn-primary" id="btnGenExport" style="align-self:flex-end;"><i class="fa-solid fa-filter"></i> Lập kê khai</button>
+          <div style="flex:1;"></div>
+          <button class="btn btn-success" id="btnExportExcel" style="align-self:flex-end;"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+          <button class="btn btn-secondary" id="btnExportPdf" style="align-self:flex-end;"><i class="fa-solid fa-file-pdf"></i> Xuất PDF</button>
+          <button class="btn btn-secondary" id="btnExportPrint" style="align-self:flex-end;"><i class="fa-solid fa-print"></i> In kê khai</button>
+        </div>
+        <div class="table-wrap"><table id="exportTable"></table></div>
+        <div class="summary-strip" id="exportSummary"></div>
+      </section>
+
+      <!-- ============ REPORTS ============ -->
+      <section class="page" id="page-reports">
+        <div class="page-head">
+          <div><h2>Báo cáo kinh doanh</h2><p>Phân tích doanh thu và tồn kho</p></div>
+        </div>
+        <div class="report-grid">
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:14.5px;">Doanh thu theo ngày (14 ngày gần nhất)</h3>
+            <canvas id="repDayChart" height="160"></canvas>
+          </div>
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:14.5px;">Doanh thu theo tháng (12 tháng gần nhất)</h3>
+            <canvas id="repMonthChart" height="160"></canvas>
+          </div>
+        </div>
+        <div class="report-grid">
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:14.5px;"><i class="fa-solid fa-fire" style="color:var(--danger);"></i> Sản phẩm bán chạy nhất</h3>
+            <ul class="rank-list" id="topSellingList"></ul>
+          </div>
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:14.5px;"><i class="fa-solid fa-boxes-stacked" style="color:var(--primary);"></i> Sản phẩm tồn kho nhiều nhất</h3>
+            <ul class="rank-list" id="topStockList"></ul>
+          </div>
+        </div>
+        <div class="report-grid">
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:14.5px;color:var(--warning);"><i class="fa-solid fa-triangle-exclamation"></i> Sản phẩm sắp hết hàng</h3>
+            <ul class="rank-list" id="repLowStockList"></ul>
+          </div>
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:14.5px;color:var(--success);"><i class="fa-solid fa-sack-dollar"></i> Lợi nhuận dự kiến (tất cả đơn)</h3>
+            <div id="profitBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="page" id="page-settings">
+        <div class="page-head">
+          <div><h2>Cài đặt hệ thống</h2><p>Thông tin cửa hàng và cấu hình chung</p></div>
+        </div>
+        <div class="settings-grid">
+          <div class="card card-pad">
+            <h3 style="margin:0 0 14px;font-size:14.5px;">Thông tin cửa hàng</h3>
+            <div class="form-group"><label>Tên cửa hàng</label><input type="text" id="setStoreName"></div>
+            <div class="form-group"><label>Số điện thoại</label><input type="tel" id="setPhone"></div>
+            <div class="form-group"><label>Địa chỉ</label><input type="text" id="setAddress"></div>
+            <div class="form-group">
+              <label>Biểu tượng cửa hàng</label>
+              <div class="emoji-pick" id="logoPick"></div>
+            </div>
+            <button class="btn btn-primary" id="btnSaveStoreInfo"><i class="fa-solid fa-floppy-disk"></i> Lưu thông tin</button>
+          </div>
+          <div class="card card-pad">
+            <h3 style="margin:0 0 6px;font-size:14.5px;">Cấu hình bán hàng</h3>
+            <div class="settings-row">
+              <div><div class="sr-label">Áp dụng VAT</div><div class="sr-sub">Tự động tính thuế VAT trên hoá đơn</div></div>
+              <label class="switch"><input type="checkbox" id="setVatEnabled"><span class="slider-round"></span></label>
+            </div>
+            <div class="form-group" style="margin-top:12px;"><label>Thuế suất VAT (%)</label><input type="number" id="setVatRate" min="0" max="100"></div>
+            <div class="form-group"><label>Đơn vị tiền tệ</label><input type="text" id="setCurrency"></div>
+            <div class="form-group"><label>Máy in hoá đơn (tên máy in)</label><input type="text" id="setPrinter" placeholder="VD: Xprinter XP-58"></div>
+            <button class="btn btn-primary" id="btnSaveConfig"><i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình</button>
+          </div>
+        </div>
+        <div class="card card-pad mt-16" id="userMgmtCard">
+          <h3 style="margin:0 0 10px;font-size:14.5px;">Tài khoản người dùng</h3>
+          <div class="table-wrap"><table id="usersTable"></table></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+<div id="modalRoot"></div>
+
+<script>
+</script>
+</body>
+</html>
